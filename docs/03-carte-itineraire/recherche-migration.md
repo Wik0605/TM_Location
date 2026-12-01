@@ -123,7 +123,7 @@ CREATE INDEX idx_business_name_trgm ON business_places USING gin (name_normalize
 
 ### 3.3 Endpoint FastAPI
 
-**Nouveau fichier** : `app/routers/search.py`
+**Nouveau fichier** : `app/client/itineraire/routes.py (endpoint recherche)`
 
 ```python
 from fastapi import APIRouter, Query
@@ -198,7 +198,7 @@ osm2pgsql -d tm_location -U tm_user \
 - [ ] Valider les volumes (nombre de lignes, taille disque)
 
 ### Semaine 2 — Backend
-- [ ] Créer `app/routers/search.py`
+- [ ] Créer `app/client/itineraire/routes.py (endpoint recherche)`
 - [ ] Ajouter fonction `normalize_query()` (accents, casse)
 - [ ] Implémenter la requête SQL avec `pg_trgm`
 - [ ] Ajouter le fallback Photon (garder l'URL actuelle)

@@ -24,7 +24,7 @@ Client clique "Calculer"
 
 ### Cascade de routeurs
 
-`app/services/routing_service.py` essaie dans l'ordre :
+`app/client/itineraire/service.py` essaie dans l'ordre :
 
 1. **BRouter** (`brouter.de`) — routeur libre, vrai trajet routier
 2. **OSRM** (`router.project-osrm.org`) — routeur libre, vrai trajet routier

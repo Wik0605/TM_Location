@@ -30,18 +30,18 @@ Le "ticket" = le token éphémère stocké côté serveur.
 
 | Étape | Statut | Fichier |
 |-------|--------|---------|
-| 1. Service backend (calcul + cache token) | ✅ **Fait** | `app/services/routing_service.py` |
-| 2. Endpoint API `/api/.../calculer` | ✅ **Fait** | `app/routers/itineraire_api.py` |
+| 1. Service backend (calcul + cache token) | ✅ **Fait** | `app/client/itineraire/service.py` |
+| 2. Endpoint API `/api/.../calculer` | ✅ **Fait** | `app/client/itineraire/routes.py` |
 | 3. Adapter le JS pour appeler l'API | ✅ **Fait** | `static/js/itineraire/routing.js` |
 | 4. Ajouter input hidden `itinerary_token` | ✅ **Fait** | `app/templates/voiture_detail.html` |
-| 5. Vérifier le token dans `/reserver` | ✅ **Fait** | `app/routers/web.py` |
+| 5. Vérifier le token dans `/reserver` | ✅ **Fait** | `app/client/pages/routes.py` |
 | 6. Nettoyage JS front + fix `CAR_ID` | ✅ **Fait** | `static/js/`, `app/templates/itineraire.html` |
 
 ---
 
 ## ÉTAPE 1 — Service backend (fait)
 
-### Fichier créé : `app/services/routing_service.py`
+### Fichier créé : `app/client/itineraire/service.py`
 
 Ce fichier contient toute la logique côté serveur pour calculer une distance et mémoriser le résultat.
 
@@ -132,7 +132,7 @@ print(lire_token(tok))
 
 ## ÉTAPE 2 — Endpoint API (fait)
 
-### Fichier créé : `app/routers/itineraire_api.py`
+### Fichier créé : `app/client/itineraire/routes.py`
 
 Contrat de l'endpoint :
 ```
@@ -275,7 +275,7 @@ La sécurité ne repose **jamais** sur "le client ne peut pas voir X". Elle repo
 
 ### Changement principal
 
-Dans `app/routers/web.py`, l'endpoint `/reserver` a été modifié pour :
+Dans `app/client/pages/routes.py`, l'endpoint `/reserver` a été modifié pour :
 
 1. **Ne plus faire confiance à `itinerary_distance_km` envoyé par le client** — on passe explicitement `None` dans `LocationForm`, même si le formulaire contient cette valeur.
 2. **Lire uniquement le token** (`itinerary_token`) et récupérer la distance depuis le cache serveur via `routing_service.lire_token()`.
@@ -323,7 +323,7 @@ avec le nouveau contrat (un seul appel au back, plus rien d'autre).
 
 ### Fichiers supprimés
 
-- `static/js/itineraire.js` — ancien script monolithe (~400 lignes) contenant
+- `static/js/itineraire/` — ancien script monolithe (~400 lignes) contenant
   toute la logique Haversine + appels directs BRouter/OSRM. Devenu orphelin
   après le refactor en 6 modules ES, plus référencé nulle part.
 - `static/js/brouter_map.js` — prototype (~160 lignes) jamais importé dans
@@ -361,7 +361,7 @@ Correctif dans `app/templates/itineraire.html` :
 - La `.fallback-note` orange dans `itineraire.html` (l. 233-235) — encore
   utilisée par `results.js` quand `source === "haversine"`
 - L'input hidden `itinerary_token` et son hydratation dans `voiture_detail.html`
-- La vérification token dans `app/routers/web.py`
+- La vérification token dans `app/client/pages/routes.py`
 
 ### Résultat du commit
 
@@ -373,8 +373,8 @@ Correctif dans `app/templates/itineraire.html` :
 ## Fichiers touchés récapitulatif
 
 **Créés :**
-- ✅ `app/services/routing_service.py`
-- ✅ `app/routers/itineraire_api.py`
+- ✅ `app/client/itineraire/service.py`
+- ✅ `app/client/itineraire/routes.py`
 
 **Modifiés :**
 - ✅ `static/js/itineraire/routing.js`
@@ -383,16 +383,16 @@ Correctif dans `app/templates/itineraire.html` :
 - ✅ `static/js/itineraire/results.js`
 - ✅ `app/templates/voiture_detail.html`
 - ✅ `app/templates/itineraire.html` (attribut `data-car-id`)
-- ✅ `app/routers/web.py`
+- ✅ `app/client/pages/routes.py`
 - ✅ `app/main.py` (inclusion du router API)
 
 **Supprimés :**
-- ✅ `static/js/itineraire.js`
+- ✅ `static/js/itineraire/`
 - ✅ `static/js/brouter_map.js`
 
 **Intacts :**
-- `app/models/models.py` — les colonnes `itineraire_*` existent déjà
-- `app/schemas.py` — `LocationForm` a déjà `itinerary_distance_km`
+- `app/models/voiture.py` — les colonnes `itineraire_*` existent déjà
+- `app/schemas/` — `LocationForm` a déjà `itinerary_distance_km`
 
 ---
 

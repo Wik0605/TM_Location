@@ -1,5 +1,9 @@
 # Plan de migration — Architecture monolithique modulaire
 
+> **Statut au 2026-12-01 : ~95 % terminée.**
+>
+> L'arborescence cible est en place (`app/{admin,client,models,shared,utils}/`, SQLModel, dossiers par domaine). Les anciens `app/routers/` et `app/services/` plats n'existent plus. Les derniers % concernent d'éventuels raffinements de `shared/` et le nettoyage de propriétés « compat » dans les modèles. Ce document conserve la trace du plan initial pour relecture.
+
 ## Contexte
 
 L'application TM_Location est déjà un monolithe FastAPI. Cette migration réorganise le code interne pour :
@@ -98,7 +102,7 @@ Chaque étape laisse l'application **fonctionnelle**. Test end-to-end après cha
 
 ### Étape 1 — Préparation
 
-- Sauvegarder la DB : `cp data/tm_location.db data/tm_location.db.pre_migration`
+- Sauvegarder la DB : `cp Postgres tm_location Postgres tm_location.pre_migration`
 - Créer une branche : `git checkout -b refonte-architecture`
 - Ajouter `sqlmodel>=0.0.22` à `requirements.txt`
 - `pip install -r requirements.txt`
@@ -115,7 +119,7 @@ Créer les fichiers avec les classes SQLModel équivalentes aux modèles actuels
 - `app/models/analytics.py` — `AnalyticsEvent` (+ `EventIn`)
 - `app/models/itineraire.py` — schémas non-table (`ItineraireRequest`, `DevisResponse`)
 
-**Important** : garder **exactement les mêmes noms de tables et colonnes** que dans `app/models/models.py` actuel. La DB ne bouge pas.
+**Important** : garder **exactement les mêmes noms de tables et colonnes** que dans `app/models/voiture.py` actuel. La DB ne bouge pas.
 
 Vérification : `python -c "from app.models import *"` sans erreur.
 
@@ -144,16 +148,16 @@ Mettre à jour les imports dans les fichiers qui utilisaient ces utils.
 ### Étape 5 — Migrer le domaine `auth/` (le plus petit)
 
 **Admin auth** :
-- `app/admin/auth/routes.py` ← contenu de `app/routers/admin_auth.py`
+- `app/admin/auth/routes.py` ← contenu de `app/admin/auth/routes.py`
 - Imports : `from app.models.user import User`, `from app.shared.security import ...`
 
 **Client auth (OAuth)** :
-- `app/client/auth/routes.py` ← routes OAuth de `app/routers/auth.py`
+- `app/client/auth/routes.py` ← routes OAuth de `app/client/auth/routes.py`
 - `app/client/auth/providers/google.py` ← logique Google
 - `app/client/auth/providers/facebook.py` ← logique Facebook
 - `app/client/auth/service.py` ← `create_or_update_user`
 
-Mettre à jour `app/main.py` pour monter ces nouveaux routers. Supprimer `app/routers/admin_auth.py` et `app/routers/auth.py` **uniquement après validation**.
+Mettre à jour `app/main.py` pour monter ces nouveaux routers. Supprimer `app/admin/auth/routes.py` et `app/client/auth/routes.py` **uniquement après validation**.
 
 **Test manuel** : login admin OK, OAuth Google OK, OAuth Facebook OK.
 
@@ -162,26 +166,26 @@ Mettre à jour `app/main.py` pour monter ces nouveaux routers. Supprimer `app/ro
 Ordre suggéré (du plus simple au plus complexe) :
 
 1. **Analytics** → `admin/stats/` + `client/analytics/`
-   - Depuis : `app/routers/analytics_api.py`, `app/routers/admin_stats.py`, `app/services/analytics_service.py`, `app/services/analytics_admin_service.py`
+   - Depuis : `app/client/analytics/routes.py`, `app/admin/stats/routes.py`, `app/client/analytics/service.py`, `app/admin/stats/service.py`
 
 2. **Voitures** → `admin/voitures/` + `client/voitures/`
-   - Depuis : `app/routers/admin_cars.py`, parties voitures de `app/routers/web.py`, `app/services/admin_service.py`, `app/services/car_service.py`
+   - Depuis : `app/admin/voitures/routes.py`, parties voitures de `app/client/pages/routes.py`, `app/admin/voitures/service.py`, `app/client/voitures/service.py`
 
 3. **Réservations** → `admin/reservations/` + `client/reservations/`
-   - Depuis : `app/routers/admin_rentals.py`, parties réserver de `app/routers/web.py`, `app/services/reservation_service.py`, `app/services/type_location_rules.py` (→ `client/reservations/rules.py`)
+   - Depuis : `app/admin/reservations/routes.py`, parties réserver de `app/client/pages/routes.py`, `app/client/reservations/service.py`, `app/client/reservations/type_location_rules.py` (→ `client/reservations/rules.py`)
 
 4. **Itinéraire** → `client/itineraire/`
-   - Depuis : `app/routers/itineraire_api.py`, `app/services/routing_service.py`
+   - Depuis : `app/client/itineraire/routes.py`, `app/client/itineraire/service.py`
    - Créer `client/itineraire/external.py` pour clients httpx (BRouter, OSRM, Nominatim)
 
 5. **Pages** → `client/pages/`
-   - Depuis : parties accueil/profile/robots/sitemap de `app/routers/web.py`
+   - Depuis : parties accueil/profile/robots/sitemap de `app/client/pages/routes.py`
 
 Pour chaque domaine migré :
 - Créer `service.py` + `routes.py` (et sous-modules si besoin)
 - Mettre à jour les imports dans `app/main.py`
 - Tester manuellement les endpoints concernés
-- Supprimer les anciens fichiers `app/routers/xxx.py` et `app/services/xxx.py`
+- Supprimer les anciens fichiers `app/{client,admin}/*/routes.py` et `app/{client,admin}/*/service.py`
 
 ### Étape 7 — Réorganiser les templates
 
@@ -202,7 +206,7 @@ Idem pour `static/js/` : créer `static/js/admin/` et `static/js/client/` si per
 
 ### Étape 8 — Nettoyage final
 
-- Supprimer les dossiers vides : `app/routers/`, `app/services/`, `app/models/models.py`, `app/schemas.py`
+- Supprimer les dossiers vides `app/routers/` et `app/services/`, `app/models/voiture.py`, `app/schemas/`
 - `alembic revision --autogenerate -m "post migration check"` → doit être vide
 - Lancer l'app : `python run.py` — vérifier absence de warnings
 - Passer en revue les imports morts avec `ruff check` ou équivalent
@@ -217,12 +221,12 @@ Idem pour `static/js/` : créer `static/js/admin/` et `static/js/client/` si per
 | `app/config.py` | reste identique |
 | `app/database.py` | adapté pour `SQLModel.metadata` |
 | `app/csrf.py`, `app/limiter.py`, `app/templating.py` | restent identiques |
-| `app/models/models.py` | supprimé (remplacé par `app/models/*.py`) |
-| `app/schemas.py` | supprimé (fusionné dans `app/models/*.py`) |
-| `app/routers/*.py` | supprimés (répartis dans `admin/` et `client/`) |
-| `app/services/*.py` | supprimés (déplacés dans les domaines respectifs) |
+| `app/models/voiture.py` | supprimé (remplacé par `app/models/*.py`) |
+| `app/schemas/` | supprimé (fusionné dans `app/models/*.py`) |
+| `app/{client,admin}/*/routes.py` | supprimés (répartis dans `admin/` et `client/`) |
+| `app/{client,admin}/*/service.py` | supprimés (déplacés dans les domaines respectifs) |
 | `alembic/env.py` | 2 lignes modifiées (import + `target_metadata`) |
-| `data/tm_location.db` | intact (schéma DB inchangé) |
+| `Postgres tm_location` | intact (schéma DB inchangé) |
 
 ---
 
@@ -262,7 +266,7 @@ Chaque étape est un commit isolé. En cas de problème :
 ```bash
 git log --oneline
 git reset --hard <commit-avant-etape>
-cp data/tm_location.db.pre_migration data/tm_location.db  # si DB touchée
+cp Postgres tm_location.pre_migration Postgres tm_location  # si DB touchée
 ```
 
 La branche `refonte-architecture` reste isolée de `main` jusqu'à validation complète.

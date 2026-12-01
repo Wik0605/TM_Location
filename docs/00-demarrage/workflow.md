@@ -18,9 +18,9 @@ Guide pratique pour ajouter, tester et déployer une nouvelle feature sans casse
 
 | Environnement | URL | Base de données | Usage |
 |---|---|---|---|
-| **Dev local** | http://localhost:8000 | SQLite `data/*.db` | Développement quotidien |
+| **Dev local** | http://localhost:8000 | PostgreSQL `tml-pg` (Docker) | Développement quotidien |
 | **Preview Railway** | https://tmlocation-feature-xxx.up.railway.app | Isolée par branche | Test avant merge |
-| **Production** | https://tondomaine.com | PostgreSQL / SQLite Railway | Users réels |
+| **Production** | https://tondomaine.com | PostgreSQL managée | Users réels |
 
 ## Prérequis
 
@@ -136,7 +136,7 @@ git push origin --delete feature/nom-clair
 ## Règles absolues
 
 1. **Jamais commiter directement sur `main`** : toujours passer par une branche
-2. **Jamais toucher la DB de prod depuis le local** : `.env.dev` pointe uniquement vers SQLite locale
+2. **Jamais toucher la DB de prod depuis le local** : `.env` pointe uniquement vers la Postgres locale `tml-pg`
 3. **Toujours tester la preview avant merge** : comportement local ≠ cloud
 4. **Une branche = une feature** : pas de branches fourre-tout
 5. **Commits descriptifs** : `feat(favoris): ajoute bouton coeur` plutôt que `wip`

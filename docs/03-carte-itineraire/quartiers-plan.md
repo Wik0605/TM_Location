@@ -101,7 +101,7 @@ mais on l'adapte dans son propre fichier.
 ### Fichiers concernés
 
 - `app/models/` — nouveau modèle `Quartier`.
-- `app/routers/` ou `app/client/itineraire/routes.py` — nouvel endpoint.
+- `app/client/itineraire/routes.py` — nouvel endpoint.
 - `app/database.py` — activation PostGIS.
 - `scripts/` — script d'import OSM (à créer).
 - `static/js/itineraire/map.js` — overlay quartiers.

@@ -198,7 +198,7 @@ existante (Leaflet + `itineraire.js`).
   encore)
 
 ### Ce qui n'a pas été refait (préservation logique)
-- `static/js/itineraire.js` **inchangé** — tous les IDs et classes
+- `static/js/itineraire/` **inchangé** — tous les IDs et classes
   attendus par le JS sont préservés dans le template
 - Le compteur quota affiche `0/7` en dur pour l'instant — le câblage
   serveur → client se fera plus tard

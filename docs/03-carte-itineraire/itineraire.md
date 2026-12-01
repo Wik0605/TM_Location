@@ -298,7 +298,7 @@ Un `placeholder` div est inséré pour éviter le saut de layout quand la carte 
 ## Route backend
 
 ```python
-# app/routers/web.py
+# app/client/pages/routes.py
 @router.get("/car/{car_id}/itineraire", response_class=HTMLResponse)
 async def car_itineraire(request: Request, car_id: int, db: AsyncSession = Depends(get_db)):
     car = await car_service.get_car_by_id(db, car_id)

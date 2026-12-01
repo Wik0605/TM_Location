@@ -34,7 +34,7 @@ Les 5 règles de sécurité qui pilotent cet audit :
 
 ### 🔴 3.1 Aucun rate limit sur `/admin/login`
 
-- **Fichier** : `app/routers/admin_auth.py:27-40`
+- **Fichier** : `app/admin/auth/routes.py:27-40`
 - **Impact** : brute force possible ; combiné à `tafita2000` (8 caractères, nom + année), cassable en minutes avec `hydra`.
 - **Bon point existant** : `secrets.compare_digest` bien utilisé (protection timing attack).
 - **Fix** : ajouter `slowapi` — 5 tentatives / 15 min par IP, verrouillage progressif.
@@ -53,7 +53,7 @@ Les 5 règles de sécurité qui pilotent cet audit :
 
 ### 🟠 3.3 Check admin dupliqué (11+ fois)
 
-- **Fichier** : `app/routers/admin_auth.py:14` (root cause) + `app/routers/admin_cars.py` (11 routes) + probable dans `admin_rentals.py`.
+- **Fichier** : `app/admin/auth/routes.py:14` (root cause) + `app/admin/voitures/routes.py` (11 routes) + probable dans `admin_rentals.py`.
 - **Détail** : `require_admin` **retourne** un `RedirectResponse` au lieu de lever, forçant le pattern :
   ```python
   redirect = require_admin(request)
@@ -68,7 +68,7 @@ Les 5 règles de sécurité qui pilotent cet audit :
 
 ### 🟡 3.4 Pas de rotation de session au login
 
-- **Fichier** : `app/routers/admin_auth.py:34-36`
+- **Fichier** : `app/admin/auth/routes.py:34-36`
 - **Impact** : risque de session fixation (attaque théorique, faible en pratique sur admin unique).
 - **Fix** : `request.session.clear()` avant de re-set `admin_logged_in = True`.
 
@@ -94,8 +94,8 @@ Les points suivants figuraient dans l'audit du 28 juillet et sont **résolus** a
 |---|---|---|
 | CORS trop permissif (`allow_origins=["*"]`) | ✅ Corrigé | `app/main.py:100-106` — restreint via `settings.cors_origins` en prod |
 | Sessions non sécurisées | ✅ Corrigé | `app/main.py:92-99` — `https_only=True`, `same_site="lax"`, `max_age=3600` en prod |
-| Injection SQL sur `date_debut` | ✅ Faux positif | `app/routers/web.py:100-113` — validation via Pydantic `LocationForm`, ORM SQLAlchemy partout |
-| Uploads non contrôlés | ✅ Corrigé | `app/routers/admin_cars.py:24-32` — PIL re-encode tout en WEBP, filename UUID, extensions arbitraires détruites |
+| Injection SQL sur `date_debut` | ✅ Faux positif | `app/client/pages/routes.py:100-113` — validation via Pydantic `LocationForm`, ORM SQLAlchemy partout |
+| Uploads non contrôlés | ✅ Corrigé | `app/admin/voitures/routes.py:24-32` — PIL re-encode tout en WEBP, filename UUID, extensions arbitraires détruites |
 | `.env` dans Git | ✅ Corrigé | `.gitignore` contient `.env` (historique à vérifier tout de même — voir 3.6) |
 
 ---

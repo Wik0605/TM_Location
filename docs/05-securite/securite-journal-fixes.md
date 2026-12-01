@@ -32,14 +32,14 @@ Historique des fixes appliqués sur les vulnérabilités identifiées dans `secu
 **Vuln traitée** : `securite.md` §3.3 — check admin dupliqué 14 fois dans `admin_cars.py` et `admin_rentals.py`.
 
 **Changements** :
-- `app/routers/admin_auth.py` : `require_admin` lève désormais `HTTPException(status_code=302, headers={"Location": "/admin/login"})` au lieu de retourner un `RedirectResponse`. Supprime aussi le retour `None` inutile.
-- `app/routers/admin_cars.py` : ajout de `dependencies=[Depends(require_admin)]` sur le `APIRouter`. Suppression des 11 blocs :
+- `app/admin/auth/routes.py` : `require_admin` lève désormais `HTTPException(status_code=302, headers={"Location": "/admin/login"})` au lieu de retourner un `RedirectResponse`. Supprime aussi le retour `None` inutile.
+- `app/admin/voitures/routes.py` : ajout de `dependencies=[Depends(require_admin)]` sur le `APIRouter`. Suppression des 11 blocs :
   ```python
   redirect = require_admin(request)
   if redirect:
       return redirect
   ```
-- `app/routers/admin_rentals.py` : même chose pour les 3 routes du router.
+- `app/admin/reservations/routes.py` : même chose pour les 3 routes du router.
 
 **Résultat** :
 - 14 blocs dupliqués (3 lignes chacun) supprimés.
@@ -58,7 +58,7 @@ Historique des fixes appliqués sur les vulnérabilités identifiées dans `secu
 - `requirements.txt` : ajout `slowapi>=0.1.10`.
 - `app/limiter.py` (nouveau) : instance `Limiter` partagée, clé = IP client (`get_remote_address`).
 - `app/main.py` : enregistrement du limiter (`app.state.limiter`) et du handler `RateLimitExceeded`.
-- `app/routers/admin_auth.py` :
+- `app/admin/auth/routes.py` :
   - `@limiter.limit("5/15minutes")` sur `POST /admin/login`.
   - Handler `login_rate_limit_handler` qui renvoie la page de login avec message "Trop de tentatives, réessayez dans quelques minutes" et status `429`.
 
@@ -95,7 +95,7 @@ Historique des fixes appliqués sur les vulnérabilités identifiées dans `secu
 **Vuln traitée** : `securite.md` §3.4 — pas de rotation de session au login, risque de session fixation.
 
 **Changements** :
-- `app/routers/admin_auth.py` : `request.session.clear()` avant de poser `admin_logged_in = True`.
+- `app/admin/auth/routes.py` : `request.session.clear()` avant de poser `admin_logged_in = True`.
 
 **Diff net** : 1 fichier, +1 ligne.
 
@@ -131,7 +131,7 @@ git log --all --full-history --oneline -- .env
 
 **Vuln traitée** : `securite.md` §6 "à prévoir pour OAuth" — le flow Google existait mais sans les protections critiques.
 
-**Changements** (`app/routers/auth.py`) :
+**Changements** (`app/client/auth/routes.py`) :
 - **CSRF `state`** : `secrets.token_urlsafe(32)` généré et stocké en session à `/auth/google`, vérifié avec `compare_digest` au callback. Rejette avec `400` si absent ou différent.
 - **`email_verified` obligatoire** : la réponse Google doit contenir `email_verified: true`, sinon `403`. Bouche le piège classique où un provider mal configuré permettrait de s'inscrire avec l'email d'un tiers.
 - **Gestion d'erreurs** : timeout 10s, `raise_for_status()`, `try/except httpx.HTTPError` → `502`. Réponses vides ou profil incomplet → `502`.
@@ -174,9 +174,9 @@ git log --all --full-history --oneline -- .env
 **Contexte** : hors `securite.md`, extension du rate limit `slowapi` déjà en place.
 
 **Changements** :
-- `app/routers/web.py` : `@limiter.limit("10/hour")` sur `POST /voitures/{id}/reserver` (protège contre le spam de réservations depuis une même IP).
-- `app/routers/auth.py` : `@limiter.limit("20/hour")` sur `GET /auth/google` (protège contre le flood du flow OAuth).
-- `app/routers/admin_auth.py` : le handler `login_rate_limit_handler` devient contextuel — page HTML de login pour `/admin/login`, réponse texte `429` générique pour les autres endpoints.
+- `app/client/pages/routes.py` : `@limiter.limit("10/hour")` sur `POST /voitures/{id}/reserver` (protège contre le spam de réservations depuis une même IP).
+- `app/client/auth/routes.py` : `@limiter.limit("20/hour")` sur `GET /auth/google` (protège contre le flood du flow OAuth).
+- `app/admin/auth/routes.py` : le handler `login_rate_limit_handler` devient contextuel — page HTML de login pour `/admin/login`, réponse texte `429` générique pour les autres endpoints.
 
 **Résultat** (testé via `TestClient`) :
 - `/auth/google` : 20 tentatives → `307`, la 21ᵉ → `429` avec body "Trop de requêtes..." ✅
@@ -192,9 +192,9 @@ git log --all --full-history --oneline -- .env
 **État** : **déjà en place** dans le code après la migration carte du 4 août 2026.
 
 Preuves :
-- `app/services/routing_service.py:9-13` : constantes `MADAGASCAR_LAT`, `MADAGASCAR_LON`, `MAX_WAYPOINTS = 10`, `HTTP_TIMEOUT = 5.0`.
-- `app/services/routing_service.py:22-31` : `_valider_waypoints()` vérifie min 2, max 10, chaque point dans la bounding box.
-- `app/routers/itineraire_api.py:14-19` : validation Pydantic `conlist` en amont (structure + longueur).
+- `app/client/itineraire/service.py:9-13` : constantes `MADAGASCAR_LAT`, `MADAGASCAR_LON`, `MAX_WAYPOINTS = 10`, `HTTP_TIMEOUT = 5.0`.
+- `app/client/itineraire/service.py:22-31` : `_valider_waypoints()` vérifie min 2, max 10, chaque point dans la bounding box.
+- `app/client/itineraire/routes.py:14-19` : validation Pydantic `conlist` en amont (structure + longueur).
 
 **Diff net** : aucun (rien à ajouter).
 
@@ -204,7 +204,7 @@ Preuves :
 
 **Contexte** : hors `securite.md`. Auparavant, `await file.read()` chargeait le fichier entier en RAM sans limite. Un fichier de 2 GB → app OOM. Un PNG "bomb" (petit fichier qui décompresse en plusieurs GB) → même problème via Pillow.
 
-**Changements** (`app/routers/admin_cars.py`) :
+**Changements** (`app/admin/voitures/routes.py`) :
 - Constantes : `IMAGE_MAX_BYTES = 8 * 1024 * 1024` (8 MB) et `IMAGE_MAX_PIXELS = 40_000_000`.
 - `Image.MAX_IMAGE_PIXELS = IMAGE_MAX_PIXELS` — configure Pillow pour bloquer les decompression bombs.
 - Nouvelle helper `_lire_upload_limite(file)` : lit `IMAGE_MAX_BYTES + 1` octets, renvoie `None` si dépassé (jamais plus de 8 MB en RAM).
@@ -220,12 +220,12 @@ Preuves :
 
 **Changements** :
 - `app/main.py` : `logging.basicConfig(level=INFO, format=...)` — aucun handler n'était configuré avant, les warnings partaient nulle part.
-- `app/routers/admin_auth.py` :
+- `app/admin/auth/routes.py` :
   - Logger `security` créé.
   - Helper `_client_ip(request)` qui gère `X-Forwarded-For` (pour le futur proxy en prod).
   - Log `admin_login_success` (INFO) et `admin_login_failure` (WARNING) avec `user=` et `ip=`.
   - Log `rate_limit_exceeded` (WARNING) avec `path=` et `ip=` dans le handler d'erreur.
-- `app/routers/auth.py` :
+- `app/client/auth/routes.py` :
   - Log `oauth_state_mismatch` (WARNING) → détecte les tentatives CSRF sur le callback Google.
   - Log `oauth_email_not_verified` (WARNING) → détecte les tentatives d'inscription avec email non vérifié.
 

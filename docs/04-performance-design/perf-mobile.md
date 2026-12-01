@@ -139,7 +139,7 @@ Script one-shot qui parcourt `static/uploads/` et, pour chaque PNG/JPG :
 
 Gain typique : **80-90 %** sur les PNG haute résolution.
 
-#### 3. `app/routers/admin_cars.py` — upload optimisé
+#### 3. `app/admin/voitures/routes.py` — upload optimisé
 
 Nouvelle fonction `_save_optimized_image()` :
 
@@ -150,7 +150,7 @@ Nouvelle fonction `_save_optimized_image()` :
 
 #### 4. Templates — balise `<picture>` + lazy-loading
 
-- Filtre Jinja `to_webp` ajouté dans `app/routers/web.py` : transforme
+- Filtre Jinja `to_webp` ajouté dans `app/client/pages/routes.py` : transforme
   `/foo.png` → `/foo.webp` (utilisé pour l'attribut `srcset`).
 - `voitures.html` (grille) et `voiture_detail.html` (galerie) utilisent
   maintenant :
@@ -367,7 +367,7 @@ Un bloc Jinja `{% block description %}` permet à chaque page (fiche voiture,
 etc.) de surcharger la description avec un texte spécifique — utile aussi
 pour les extraits Google et le partage sur les réseaux sociaux.
 
-#### 2. Route `/robots.txt` dans `app/routers/web.py`
+#### 2. Route `/robots.txt` dans `app/client/pages/routes.py`
 
 Répond en `text/plain` avec :
 

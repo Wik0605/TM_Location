@@ -2,7 +2,7 @@
 
 ## 1. Comment ça marche actuellement
 
-Le code (`static/js/itineraire.js`) essaie **dans l'ordre** :
+Le code (`static/js/itineraire/`) essaie **dans l'ordre** :
 
 1. **BRouter** (https://brouter.de) — routeur libre, calcule un vrai trajet routier
 2. **OSRM** (https://router.project-osrm.org) — autre routeur libre, vrai trajet routier
