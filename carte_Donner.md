@@ -4,8 +4,9 @@ Documentation de l'intégration des Points d'Intérêt (POI) OSM dans la carte T
 
 Date de la mise en place : 2026-11-23
 Dernière mise à jour : 2026-12-01
-Statut : Phases 1, 2 et 3a terminées — Phases 3b et 4 en attente
+Statut : Phases 1, 2, 3a et 3b terminées — Phase 4 en attente
 Dernières modifs :
+- Phase 3b : panneau de filtres par catégorie (localStorage)
 - Suppression de CARTO (plus de watermark "API Keys required")
 - Icônes SVG Lucide (blanches) ajoutées devant les noms de POI
 - Déduplication appliquée : 15 doublons techniques désactivés
@@ -271,15 +272,37 @@ Deux pistes pour plus tard :
 
 ---
 
-## Phase 3b — Panneau de filtres (en attente)
+## Phase 3b — Panneau de filtres
 
-À ajouter si l'affichage sans filtre devient visuellement encombré :
+### Fichiers modifiés
 
-- Bouton flottant en haut-droit → panneau pliable
-- Checkboxes par catégorie (10)
-- Choix mémorisé en `localStorage`
-- Par défaut activés : hebergement, sante, essence, finance, commerce, transport, tourisme
-- Par défaut désactivés : culte (427 trop bruyant), administration, marche
+| Fichier | Modification |
+|---|---|
+| `static/js/itineraire/map.js` | Liste `POI_CATEGORIES`, état `poiFilters`, `localStorage`, contrôle Leaflet `PoiFilterControl` |
+| `static/css/itineraire.css` | Styles `.poi-filter-btn`, `.poi-filter-panel`, `.poi-filter-row` |
+
+### Comportement
+
+- **Bouton** flottant en haut-droite de la carte (icône entonnoir Lucide, 32×32px, fond blanc)
+- **Clic** → panneau pliable (positionné à gauche du bouton) avec 10 cases à cocher
+- **Changement de case** → POI rechargés instantanément en appelant `/api/poi?categories=hebergement,sante,...`
+- **État mémorisé** en `localStorage` sous la clé `poi-filters` (JSON `{hebergement: true, sante: true, ...}`)
+- **Clic ailleurs** sur la carte → ferme automatiquement le panneau
+- **Aucune catégorie active** → le layer POI est retiré de la carte (évite requête inutile)
+
+### Valeurs par défaut
+
+| Activé par défaut | Désactivé par défaut |
+|---|---|
+| Hébergement | Administration |
+| Santé | Marché |
+| Essence | Lieux de culte |
+| Finance | |
+| Commerce | |
+| Transport | |
+| Tourisme | |
+
+Les catégories désactivées par défaut sont celles qui génèrent le plus de bruit visuel (culte : 427 POI, administration : 313, marché : 56 souvent redondants avec commerces).
 
 ---
 

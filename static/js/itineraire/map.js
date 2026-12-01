@@ -150,6 +150,36 @@ export function initMap() {
     let poiLayer = null;
     let poiAbort = null;
 
+    const POI_CATEGORIES = [
+        { key: 'hebergement', label: 'Hébergement', default: true },
+        { key: 'sante', label: 'Santé', default: true },
+        { key: 'essence', label: 'Essence', default: true },
+        { key: 'finance', label: 'Finance', default: true },
+        { key: 'commerce', label: 'Commerce', default: true },
+        { key: 'transport', label: 'Transport', default: true },
+        { key: 'tourisme', label: 'Tourisme', default: true },
+        { key: 'administration', label: 'Administration', default: false },
+        { key: 'marche', label: 'Marché', default: false },
+        { key: 'culte', label: 'Lieux de culte', default: false },
+    ];
+
+    function loadPoiFilters() {
+        try {
+            const raw = localStorage.getItem('poi-filters');
+            if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        const def = {};
+        POI_CATEGORIES.forEach((c) => { def[c.key] = c.default; });
+        return def;
+    }
+    function savePoiFilters(state) {
+        try { localStorage.setItem('poi-filters', JSON.stringify(state)); } catch (_) {}
+    }
+    let poiFilters = loadPoiFilters();
+    function activeCategories() {
+        return POI_CATEGORIES.filter((c) => poiFilters[c.key]).map((c) => c.key);
+    }
+
     const POI_ICONS = {
         hebergement: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>',
         sante: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2a2 2 0 0 0-2 2v5H4a2 2 0 0 0-2 2v2c0 1.1.9 2 2 2h5v5c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2v-5h5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-5V4a2 2 0 0 0-2-2z"/></svg>',
@@ -182,8 +212,14 @@ export function initMap() {
             if (poiLayer) { map.removeLayer(poiLayer); poiLayer = null; }
             return;
         }
+        const cats = activeCategories();
+        if (cats.length === 0) {
+            if (poiLayer) { map.removeLayer(poiLayer); poiLayer = null; }
+            return;
+        }
         const b = map.getBounds();
-        const url = `/api/poi?min_lon=${b.getWest()}&min_lat=${b.getSouth()}&max_lon=${b.getEast()}&max_lat=${b.getNorth()}`;
+        const catParam = `&categories=${encodeURIComponent(cats.join(','))}`;
+        const url = `/api/poi?min_lon=${b.getWest()}&min_lat=${b.getSouth()}&max_lon=${b.getEast()}&max_lat=${b.getNorth()}${catParam}`;
         if (poiAbort) poiAbort.abort();
         poiAbort = new AbortController();
         try {
@@ -215,6 +251,43 @@ export function initMap() {
 
     map.on('moveend', chargerPOI);
     chargerPOI();
+
+    const PoiFilterControl = L.Control.extend({
+        options: { position: 'topright' },
+        onAdd() {
+            const wrap = L.DomUtil.create('div', 'poi-filter-wrap');
+            const btn = L.DomUtil.create('button', 'poi-filter-btn', wrap);
+            btn.title = 'Filtrer les lieux';
+            btn.setAttribute('aria-label', 'Filtrer les lieux');
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
+            const panel = L.DomUtil.create('div', 'poi-filter-panel', wrap);
+            const title = L.DomUtil.create('div', 'poi-filter-title', panel);
+            title.textContent = 'Lieux affichés';
+            POI_CATEGORIES.forEach((c) => {
+                const row = L.DomUtil.create('label', 'poi-filter-row', panel);
+                const input = L.DomUtil.create('input', '', row);
+                input.type = 'checkbox';
+                input.checked = !!poiFilters[c.key];
+                input.dataset.key = c.key;
+                const txt = L.DomUtil.create('span', '', row);
+                txt.textContent = c.label;
+                L.DomEvent.on(input, 'change', () => {
+                    poiFilters[c.key] = input.checked;
+                    savePoiFilters(poiFilters);
+                    chargerPOI();
+                });
+            });
+            L.DomEvent.disableClickPropagation(wrap);
+            L.DomEvent.disableScrollPropagation(wrap);
+            L.DomEvent.on(btn, 'click', (e) => {
+                L.DomEvent.stopPropagation(e);
+                panel.classList.toggle('open');
+            });
+            map.on('click', () => panel.classList.remove('open'));
+            return wrap;
+        },
+    });
+    new PoiFilterControl().addTo(map);
 
     state.map = map;
     state.markersLayer = L.layerGroup().addTo(map);

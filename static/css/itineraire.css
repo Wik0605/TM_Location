@@ -538,6 +538,63 @@ body.has-sticky-cta { padding-bottom: 88px; }
     pointer-events: none;
 }
 
+.poi-filter-wrap {
+    position: relative;
+}
+.poi-filter-btn {
+    width: 32px;
+    height: 32px;
+    background: #ffffff;
+    border: none;
+    border-radius: 4px;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #374151;
+    padding: 0;
+}
+.poi-filter-btn:hover { background: #f3f4f6; }
+.poi-filter-btn svg { width: 18px; height: 18px; }
+.poi-filter-panel {
+    position: absolute;
+    top: 0;
+    right: 40px;
+    background: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    padding: 10px 12px;
+    min-width: 170px;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+}
+.poi-filter-panel.open { display: flex; }
+.poi-filter-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 4px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e5e7eb;
+}
+.poi-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: #1f2937;
+    cursor: pointer;
+    padding: 2px 0;
+    user-select: none;
+}
+.poi-filter-row input {
+    accent-color: #2563eb;
+    cursor: pointer;
+    margin: 0;
+}
+
 .poi-label {
     background: transparent !important;
     border: none !important;
