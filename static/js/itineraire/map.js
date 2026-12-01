@@ -96,7 +96,6 @@ export function initMap() {
             const panel = L.DomUtil.create('div', 'attr-panel', wrap);
             panel.innerHTML =
                 '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>' +
-                '<a href="https://carto.com/attributions" target="_blank" rel="noopener">&copy; CARTO</a>' +
                 '<span>Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics</span>';
             L.DomEvent.disableClickPropagation(wrap);
             L.DomEvent.disableScrollPropagation(wrap);
@@ -117,18 +116,7 @@ export function initMap() {
             maxZoom: 19,
         }
     );
-    const osmLabels = L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
-        {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-            subdomains: 'abcd',
-            maxZoom: 19,
-            pane: 'shadowPane',
-        }
-    );
-    const esriCarto = L.layerGroup([esriImagery, osmLabels]);
-
-    esriCarto.addTo(map);
+    esriImagery.addTo(map);
 
     let quartiersLayer = null;
 
@@ -158,6 +146,75 @@ export function initMap() {
 
     map.on('moveend', chargerQuartiers);
     chargerQuartiers();
+
+    let poiLayer = null;
+    let poiAbort = null;
+
+    const POI_ICONS = {
+        hebergement: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>',
+        sante: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2a2 2 0 0 0-2 2v5H4a2 2 0 0 0-2 2v2c0 1.1.9 2 2 2h5v5c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2v-5h5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-5V4a2 2 0 0 0-2-2z"/></svg>',
+        essence: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="22" x2="15" y2="22"/><line x1="4" y1="9" x2="14" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>',
+        finance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>',
+        commerce: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+        transport: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
+        administration: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>',
+        tourisme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+        marche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+        culte: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 7 4 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9l4-2"/><path d="M14 22v-4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v4"/><path d="M18 22V5l-6-3-6 3v17"/><path d="M12 7v5"/><path d="M10 9h4"/></svg>',
+    };
+
+    function poiPopupHtml(p) {
+        const parts = [`<strong>${p.nom}</strong>`];
+        if (p.sous_categorie) {
+            parts.push(`<em>${p.sous_categorie.replace(/_/g, ' ')}</em>`);
+        }
+        if (p.adresse) parts.push(`<div>${p.adresse}</div>`);
+        const t = p.tags || {};
+        const phone = t.phone || t['contact:phone'];
+        const web = t.website || t['contact:website'];
+        if (phone) parts.push(`<div>📞 <a href="tel:${phone}">${phone}</a></div>`);
+        if (web) parts.push(`<div>🔗 <a href="${web}" target="_blank" rel="noopener">${web}</a></div>`);
+        return `<div class="poi-popup">${parts.join('')}</div>`;
+    }
+
+    async function chargerPOI() {
+        if (map.getZoom() < 17) {
+            if (poiLayer) { map.removeLayer(poiLayer); poiLayer = null; }
+            return;
+        }
+        const b = map.getBounds();
+        const url = `/api/poi?min_lon=${b.getWest()}&min_lat=${b.getSouth()}&max_lon=${b.getEast()}&max_lat=${b.getNorth()}`;
+        if (poiAbort) poiAbort.abort();
+        poiAbort = new AbortController();
+        try {
+            const res = await fetch(url, { signal: poiAbort.signal });
+            const geojson = await res.json();
+            if (poiLayer) map.removeLayer(poiLayer);
+            poiLayer = L.geoJSON(geojson, {
+                pointToLayer(feature, latlng) {
+                    const cat = feature.properties.categorie;
+                    const icon = POI_ICONS[cat] || '';
+                    const html = `<span class="poi-icon">${icon}</span><span class="poi-name">${feature.properties.nom}</span>`;
+                    return L.marker(latlng, {
+                        icon: L.divIcon({
+                            className: `poi-label poi-${cat}`,
+                            html: html,
+                            iconSize: null,
+                            iconAnchor: [-4, 6],
+                        }),
+                    });
+                },
+                onEachFeature(feature, layer) {
+                    layer.bindPopup(poiPopupHtml(feature.properties));
+                },
+            }).addTo(map);
+        } catch (e) {
+            if (e.name !== 'AbortError') {}
+        }
+    }
+
+    map.on('moveend', chargerPOI);
+    chargerPOI();
 
     state.map = map;
     state.markersLayer = L.layerGroup().addTo(map);

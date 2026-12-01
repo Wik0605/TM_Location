@@ -168,3 +168,61 @@ async def get_quartiers(
         for row in rows
     ]
     return {"type": "FeatureCollection", "features": features}
+
+
+@router.get("/poi")
+@limiter.limit("60/minute")
+async def get_poi(
+    request: Request,
+    min_lon: float = Query(..., ge=-180, le=180),
+    min_lat: float = Query(..., ge=-90, le=90),
+    max_lon: float = Query(..., ge=-180, le=180),
+    max_lat: float = Query(..., ge=-90, le=90),
+    categories: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    params = {
+        "min_lon": min_lon, "min_lat": min_lat,
+        "max_lon": max_lon, "max_lat": max_lat,
+    }
+    cat_filter = ""
+    if categories:
+        cats = [c.strip() for c in categories.split(",") if c.strip()]
+        if cats:
+            cat_filter = "AND categorie = ANY(:cats)"
+            params["cats"] = cats
+
+    sql = text(f"""
+        SELECT
+            id::text AS id,
+            nom,
+            categorie,
+            sous_categorie,
+            adresse,
+            tags,
+            ST_AsGeoJSON(geom)::json AS geometry
+        FROM points_interet
+        WHERE actif = true
+          AND ST_Intersects(geom, ST_MakeEnvelope(:min_lon, :min_lat, :max_lon, :max_lat, 4326))
+          {cat_filter}
+        LIMIT 300
+    """)
+    result = await db.execute(sql, params)
+    rows = result.mappings().all()
+
+    features = [
+        {
+            "type": "Feature",
+            "geometry": row["geometry"],
+            "properties": {
+                "id": row["id"],
+                "nom": row["nom"],
+                "categorie": row["categorie"],
+                "sous_categorie": row["sous_categorie"],
+                "adresse": row["adresse"],
+                "tags": row["tags"],
+            },
+        }
+        for row in rows
+    ]
+    return {"type": "FeatureCollection", "features": features}
