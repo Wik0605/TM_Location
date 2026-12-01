@@ -14,6 +14,7 @@ indiquent un ordre de lecture conseillé mais ne sont pas obligatoires.
 - [docs/00-demarrage/setup.md](docs/00-demarrage/setup.md) — Installation et configuration locale
 - [docs/00-demarrage/architecture.md](docs/00-demarrage/architecture.md) — Architecture applicative
 - [docs/00-demarrage/workflow.md](docs/00-demarrage/workflow.md) — Workflow dev (feature → test → déploiement)
+- [docs/00-demarrage/methodologie-features.md](docs/00-demarrage/methodologie-features.md) — Check-list de cadrage avant de coder une feature
 
 ## 📂 01 — Apprentissage *(pédagogique)*
 > Comprendre le web, HTTP, le génie logiciel.
