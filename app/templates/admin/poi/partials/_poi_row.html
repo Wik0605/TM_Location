@@ -1,0 +1,65 @@
+{% set lat = coords[0] if coords else '' %}
+{% set lon = coords[1] if coords else '' %}
+<tr id="poi-{{ poi.id }}" class="hover:bg-gray-50">
+    <td class="px-4 py-3 font-medium text-gray-900">{{ poi.nom }}</td>
+    <td class="px-4 py-3 text-gray-600">
+        {{ poi.categorie }}
+        {% if poi.sous_categorie %}<span class="text-gray-400">/ {{ poi.sous_categorie }}</span>{% endif %}
+    </td>
+    <td class="px-4 py-3 text-gray-500 hidden md:table-cell">{{ poi.adresse or '—' }}</td>
+    <td class="px-4 py-3">
+        {% if poi.osm_type == 'custom' %}
+            <span class="inline-flex px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-800">custom</span>
+        {% else %}
+            <span class="inline-flex px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-700">osm</span>
+        {% endif %}
+    </td>
+    <td class="px-4 py-3">
+        {% if poi.actif %}
+            <span class="inline-flex px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-800">oui</span>
+        {% else %}
+            <span class="inline-flex px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-800">non</span>
+        {% endif %}
+    </td>
+    <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+        <button onclick="document.getElementById('edit-{{ poi.id }}').classList.toggle('hidden')"
+            class="px-2 py-1 text-xs rounded-lg border border-gray-300 hover:bg-gray-50">Éditer</button>
+        <button hx-post="/admin/poi/{{ poi.id }}/toggle"
+                hx-target="#poi-{{ poi.id }}" hx-swap="outerHTML"
+                class="px-2 py-1 text-xs rounded-lg border border-gray-300 hover:bg-gray-50">
+            {{ 'Désactiver' if poi.actif else 'Réactiver' }}
+        </button>
+        {% if poi.osm_type == 'custom' %}
+        <button hx-post="/admin/poi/{{ poi.id }}/delete"
+                hx-target="#poi-{{ poi.id }}" hx-swap="outerHTML"
+                hx-confirm="Supprimer définitivement ce POI ?"
+                class="px-2 py-1 text-xs rounded-lg border border-red-300 text-red-600 hover:bg-red-50">Suppr</button>
+        {% endif %}
+    </td>
+</tr>
+<tr id="edit-{{ poi.id }}" class="hidden bg-gray-50">
+    <td colspan="6" class="px-4 py-3">
+        <form hx-post="/admin/poi/{{ poi.id }}/edit"
+              hx-target="#poi-{{ poi.id }}" hx-swap="outerHTML"
+              hx-on:htmx:after-request="document.getElementById('edit-{{ poi.id }}').classList.add('hidden')"
+              class="grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
+            <input type="text" name="nom" value="{{ poi.nom }}" maxlength="200"
+                class="sm:col-span-2 border border-gray-300 rounded px-2 py-1" placeholder="Nom">
+            <input type="text" name="categorie" value="{{ poi.categorie }}" maxlength="50"
+                class="border border-gray-300 rounded px-2 py-1" placeholder="Catégorie">
+            <input type="text" name="sous_categorie" value="{{ poi.sous_categorie or '' }}" maxlength="50"
+                class="border border-gray-300 rounded px-2 py-1" placeholder="Sous-catégorie">
+            <input type="text" name="adresse" value="{{ poi.adresse or '' }}" maxlength="500"
+                class="sm:col-span-2 border border-gray-300 rounded px-2 py-1" placeholder="Adresse">
+            <input type="number" name="lat" value="{{ lat }}" step="0.000001" min="-90" max="90"
+                class="border border-gray-300 rounded px-2 py-1" placeholder="Lat">
+            <input type="number" name="lon" value="{{ lon }}" step="0.000001" min="-180" max="180"
+                class="border border-gray-300 rounded px-2 py-1" placeholder="Lon">
+            <div class="sm:col-span-6 flex gap-2 justify-end">
+                <button type="button" onclick="document.getElementById('edit-{{ poi.id }}').classList.add('hidden')"
+                    class="px-3 py-1 rounded-lg border border-gray-300 hover:bg-gray-50">Annuler</button>
+                <button type="submit" class="px-3 py-1 rounded-lg bg-gray-900 text-white hover:bg-gray-700">Enregistrer</button>
+            </div>
+        </form>
+    </td>
+</tr>

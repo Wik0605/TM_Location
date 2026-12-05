@@ -1,0 +1,102 @@
+{% extends "base_admin.html" %}
+{% block title %}POI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Points d'intérêt</h1>
+            <p class="text-sm text-gray-500 mt-1">Gérez les POI affichés sur la carte itinéraire.</p>
+        </div>
+        <button onclick="document.getElementById('form-ajouter').classList.toggle('hidden')"
+            class="bg-gray-900 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-700 transition-colors">
+            + Ajouter un POI
+        </button>
+    </div>
+
+    <div id="form-ajouter" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Nouveau POI (custom)</h2>
+        <form hx-post="/admin/poi/create"
+              hx-target="#poi-list"
+              hx-swap="innerHTML"
+              hx-on:htmx:after-request="this.reset(); document.getElementById('form-ajouter').classList.add('hidden')"
+              class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+            <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Nom</label>
+                <input type="text" name="nom" required maxlength="200"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Catégorie</label>
+                <input type="text" name="categorie" required maxlength="50" list="cat-list"
+                    placeholder="ex: commerce"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+                <datalist id="cat-list">
+                    {% for c in categories %}<option value="{{ c }}">{% endfor %}
+                </datalist>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Sous-catégorie</label>
+                <input type="text" name="sous_categorie" maxlength="50"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Adresse</label>
+                <input type="text" name="adresse" maxlength="500"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Latitude</label>
+                <input type="number" name="lat" required step="0.000001" min="-90" max="90"
+                    placeholder="-18.8792"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Longitude</label>
+                <input type="number" name="lon" required step="0.000001" min="-180" max="180"
+                    placeholder="47.5079"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+            </div>
+
+            <div class="sm:col-span-2 flex gap-3">
+                <button type="submit"
+                    class="bg-gray-900 text-white px-6 py-2 rounded-xl text-sm font-semibold hover:bg-gray-700 transition-colors">
+                    Créer
+                </button>
+                <button type="button"
+                    onclick="document.getElementById('form-ajouter').classList.add('hidden')"
+                    class="border border-gray-300 text-gray-600 px-6 py-2 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors">
+                    Annuler
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <form hx-get="/admin/poi/list"
+          hx-target="#poi-list"
+          hx-swap="innerHTML"
+          hx-trigger="input delay:300ms from:input, change from:select, submit"
+          class="bg-white rounded-2xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <input type="search" name="search" value="{{ search }}" placeholder="Rechercher un nom..."
+            class="sm:col-span-2 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+        <select name="categorie" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+            <option value="">Toutes catégories</option>
+            {% for c in categories %}
+                <option value="{{ c }}" {% if c == categorie %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+        <select name="actif" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900">
+            <option value="">Actifs + inactifs</option>
+            <option value="true" {% if actif is true %}selected{% endif %}>Actifs</option>
+            <option value="false" {% if actif is false %}selected{% endif %}>Inactifs</option>
+        </select>
+    </form>
+
+    <div id="poi-list">
+        {% include "admin/poi/partials/_poi_list.html" %}
+    </div>
+
+</div>
+{% endblock %}

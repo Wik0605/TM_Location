@@ -29,6 +29,10 @@ export function initMap() {
                 '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>';
             L.DomEvent.on(btn, 'click', (e) => {
                 L.DomEvent.stopPropagation(e);
+                if (!window.isSecureContext) {
+                    alert('La géolocalisation nécessite HTTPS. Ouvre l\'URL en https://');
+                    return;
+                }
                 if (!navigator.geolocation) {
                     alert('Géolocalisation non supportée par votre navigateur');
                     return;

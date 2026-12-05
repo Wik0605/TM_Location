@@ -1,0 +1,46 @@
+{% if pois %}
+<div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between text-xs text-gray-500">
+        <span>{{ total }} résultat{{ 's' if total > 1 else '' }}</span>
+        <span>Page {{ page }} / {{ total_pages }}</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-left text-xs text-gray-500 uppercase tracking-wider">
+                <tr>
+                    <th class="px-4 py-2">Nom</th>
+                    <th class="px-4 py-2">Catégorie</th>
+                    <th class="px-4 py-2 hidden md:table-cell">Adresse</th>
+                    <th class="px-4 py-2">Source</th>
+                    <th class="px-4 py-2">Actif</th>
+                    <th class="px-4 py-2 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="poi-rows" class="divide-y divide-gray-100">
+                {% for poi in pois %}
+                    {% include "admin/poi/partials/_poi_row.html" %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if total_pages > 1 %}
+    <div class="px-4 py-3 border-t border-gray-200 flex items-center justify-between text-sm">
+        {% if page > 1 %}
+        <button hx-get="/admin/poi/list?page={{ page - 1 }}&search={{ search }}&categorie={{ categorie }}{% if actif is true %}&actif=true{% elif actif is false %}&actif=false{% endif %}"
+                hx-target="#poi-list" hx-swap="innerHTML"
+                class="px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50">← Précédent</button>
+        {% else %}<span></span>{% endif %}
+        {% if page < total_pages %}
+        <button hx-get="/admin/poi/list?page={{ page + 1 }}&search={{ search }}&categorie={{ categorie }}{% if actif is true %}&actif=true{% elif actif is false %}&actif=false{% endif %}"
+                hx-target="#poi-list" hx-swap="innerHTML"
+                class="px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50">Suivant →</button>
+        {% else %}<span></span>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% else %}
+<div class="bg-white rounded-2xl border border-dashed border-gray-300 p-12 text-center text-gray-400">
+    <span class="text-5xl block mb-3">📍</span>
+    <p class="text-sm">Aucun POI ne correspond aux filtres.</p>
+</div>
+{% endif %}

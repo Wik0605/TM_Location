@@ -35,6 +35,7 @@ from app.client.auth.routes import router as auth_router
 from app.client.itineraire.routes import router as itineraire_api_router
 from app.client.analytics.routes import router as analytics_api_router
 from app.admin.stats.routes import router as admin_stats_router
+from app.admin.poi.routes import router as admin_poi_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -170,6 +171,7 @@ app.include_router(auth_router)
 app.include_router(itineraire_api_router)
 app.include_router(analytics_api_router)
 app.include_router(admin_stats_router)
+app.include_router(admin_poi_router)
 
 
 @app.get("/health")
