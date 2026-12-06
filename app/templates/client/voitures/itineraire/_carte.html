@@ -7,6 +7,10 @@
              data-zone-routiere="{{ car.zone_routiere or 'zone3' }}"
              data-heure-dispo-debut="{{ car.heure_dispo_debut.strftime('%H:%M') if car.heure_dispo_debut else '' }}"
              data-heure-dispo-fin="{{ car.heure_dispo_fin.strftime('%H:%M') if car.heure_dispo_fin else '' }}"></div>
+        <div id="map-3d"></div>
+        <button id="toggle-3d" type="button" class="toggle-3d-btn" aria-label="Basculer vue 3D" title="Vue 3D">
+            <span class="toggle-3d-label">3D</span>
+        </button>
         <div id="map-loader" style="display:none;"
              class="absolute inset-0 bg-white/85 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
             <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mb-3"></div>

@@ -100,8 +100,7 @@ export function initMap() {
             const panel = L.DomUtil.create('div', 'attr-panel', wrap);
             panel.innerHTML =
                 '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>' +
-                '<span>Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics</span>' +
-                '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">&copy; MapTiler</a>';
+                '<a href="https://openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>';
             L.DomEvent.disableClickPropagation(wrap);
             L.DomEvent.disableScrollPropagation(wrap);
             L.DomEvent.on(btn, 'click', (e) => {
@@ -114,54 +113,51 @@ export function initMap() {
     });
     new AttributionControl().addTo(map);
 
-    const esriImagery = L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        {
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
-            maxZoom: 19,
-        }
-    );
-    esriImagery.addTo(map);
+    const pmtilesProtocol = new pmtiles.Protocol();
+    maplibregl.addProtocol('pmtiles', pmtilesProtocol.tile);
 
-    const osmStandard = L.tileLayer(
-        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-        {
-            attribution:
-                '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>',
-            maxZoom: 19,
-        }
-    );
-
-    const eoxSentinel = L.tileLayer(
-        'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg',
-        {
-            attribution:
-                'Sentinel-2 cloudless &copy; <a href="https://s2maps.eu" target="_blank">EOX IT Services</a> (Contains modified Copernicus Sentinel data 2023)',
-            maxZoom: 15,
-        }
-    );
-
-    const maptilerKey = document
-        .querySelector('meta[name="maptiler-key"]')?.content || '';
-
-    const baseLayers = {
-        'Esri Satellite': esriImagery,
-        'OSM Standard': osmStandard,
-        'EOX Sentinel-2': eoxSentinel,
+    const tanamapStyle = {
+        version: 8,
+        sources: {
+            omt: {
+                type: 'vector',
+                url: 'pmtiles://' + window.location.origin + '/tiles/madagascar.pmtiles',
+            },
+        },
+        layers: [
+            { id: 'background', type: 'background', paint: { 'background-color': '#f0ebe1' } },
+            { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover',
+              paint: { 'fill-color': '#e3e0d2', 'fill-opacity': 0.6 } },
+            { id: 'landuse', type: 'fill', source: 'omt', 'source-layer': 'landuse',
+              paint: { 'fill-color': '#eae4d3' } },
+            { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water',
+              paint: { 'fill-color': '#9cc0dc' } },
+            { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway',
+              paint: { 'line-color': '#9cc0dc', 'line-width': 1 } },
+            { id: 'road-casing', type: 'line', source: 'omt', 'source-layer': 'transportation',
+              minzoom: 11,
+              paint: { 'line-color': '#c9b89a',
+                'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 3, 18, 8] } },
+            { id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation',
+              paint: { 'line-color': '#ffffff',
+                'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.3, 15, 2, 18, 6] } },
+            { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building',
+              minzoom: 14,
+              paint: { 'fill-color': '#d4c9ae', 'fill-outline-color': '#b5a98d' } },
+        ],
     };
 
-    if (maptilerKey) {
-        const maptilerAttr =
-            '&copy; <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>';
-        baseLayers['MapTiler Streets'] = L.tileLayer(
-            `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=${maptilerKey}`,
-            { attribution: maptilerAttr, maxZoom: 20 }
-        );
-        baseLayers['MapTiler Hybrid'] = L.tileLayer(
-            `https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=${maptilerKey}`,
-            { attribution: maptilerAttr, maxZoom: 20 }
-        );
-    }
+    const tanamap = L.maplibreGL({
+        style: tanamapStyle,
+        attribution:
+            '&copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> ' +
+            '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>',
+    });
+    tanamap.addTo(map);
+
+    const baseLayers = {
+        'Tanamap (perso)': tanamap,
+    };
 
     L.control.layers(baseLayers, null, {
         position: 'topright',
@@ -341,5 +337,45 @@ export function initMap() {
 
     state.map = map;
     state.markersLayer = L.layerGroup().addTo(map);
+
+    setupToggle3D(map);
+
     return map;
+}
+
+function setupToggle3D(map) {
+    const btn = document.getElementById('toggle-3d');
+    const wrapper = document.querySelector('.map-wrapper');
+    if (!btn || !wrapper) return;
+
+    let mod = null;
+    let active = false;
+
+    btn.addEventListener('click', async () => {
+        if (!active) {
+            const c = map.getCenter();
+            const zoom = map.getZoom();
+            if (!mod) {
+                mod = await import('./map3d.js');
+                wrapper.classList.add('view-3d');
+                mod.initMap3D({ lng: c.lng, lat: c.lat, zoom });
+            } else {
+                wrapper.classList.add('view-3d');
+                mod.syncView3D({ lng: c.lng, lat: c.lat, zoom });
+            }
+            btn.querySelector('.toggle-3d-label').textContent = '2D';
+            btn.setAttribute('aria-label', 'Basculer vue 2D');
+            btn.title = 'Vue 2D';
+            active = true;
+        } else {
+            const v = mod && mod.getView3D();
+            wrapper.classList.remove('view-3d');
+            if (v) map.setView([v.lat, v.lng], Math.round(v.zoom));
+            btn.querySelector('.toggle-3d-label').textContent = '3D';
+            btn.setAttribute('aria-label', 'Basculer vue 3D');
+            btn.title = 'Vue 3D';
+            active = false;
+            map.invalidateSize();
+        }
+    });
 }

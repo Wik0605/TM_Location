@@ -45,6 +45,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).parent.parent / "static"
+TILES_DIR = Path(__file__).parent.parent / "tiles"
 
 STATIC_CACHE_MAX_AGE = 60 * 60 * 24 * 7  # 7 jours
 
@@ -52,6 +53,7 @@ STATIC_CACHE_MAX_AGE = 60 * 60 * 24 * 7  # 7 jours
 CSP_POLICY = (
     "default-src 'self'; "
     "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+    "worker-src 'self' blob:; "
     "style-src 'self' 'unsafe-inline'; "
     "font-src 'self'; "
     "img-src 'self' data: blob: https:; "
@@ -159,6 +161,9 @@ else:
 
 if STATIC_DIR.exists():
     app.mount("/static", CachedStaticFiles(directory=str(STATIC_DIR)), name="static")
+
+if TILES_DIR.exists():
+    app.mount("/tiles", StaticFiles(directory=str(TILES_DIR)), name="tiles")
 
 
 app.include_router(web_router)

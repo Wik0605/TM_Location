@@ -37,3 +37,6 @@ osrm-data/*
 
 # Polices locales (générées, ne pas versionner les binaires)
 static/fonts/
+tiles/
+data/*.pbf
+data/sources/
