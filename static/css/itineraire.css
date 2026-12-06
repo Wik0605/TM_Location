@@ -8,6 +8,16 @@
     width: 100%;
     z-index: 1;
 }
+.leaflet-control-layers {
+    z-index: 1000 !important;
+    background: white !important;
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+}
+.leaflet-control-layers label {
+    padding: 4px 2px;
+    cursor: pointer;
+}
 /* Carte plein bord sur mobile — casse toute contrainte de largeur du parent */
 .map-edge {
     width: 100vw;

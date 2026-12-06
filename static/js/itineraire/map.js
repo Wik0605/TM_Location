@@ -100,7 +100,8 @@ export function initMap() {
             const panel = L.DomUtil.create('div', 'attr-panel', wrap);
             panel.innerHTML =
                 '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>' +
-                '<span>Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics</span>';
+                '<span>Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics</span>' +
+                '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">&copy; MapTiler</a>';
             L.DomEvent.disableClickPropagation(wrap);
             L.DomEvent.disableScrollPropagation(wrap);
             L.DomEvent.on(btn, 'click', (e) => {
@@ -121,6 +122,51 @@ export function initMap() {
         }
     );
     esriImagery.addTo(map);
+
+    const osmStandard = L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>',
+            maxZoom: 19,
+        }
+    );
+
+    const eoxSentinel = L.tileLayer(
+        'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg',
+        {
+            attribution:
+                'Sentinel-2 cloudless &copy; <a href="https://s2maps.eu" target="_blank">EOX IT Services</a> (Contains modified Copernicus Sentinel data 2023)',
+            maxZoom: 15,
+        }
+    );
+
+    const maptilerKey = document
+        .querySelector('meta[name="maptiler-key"]')?.content || '';
+
+    const baseLayers = {
+        'Esri Satellite': esriImagery,
+        'OSM Standard': osmStandard,
+        'EOX Sentinel-2': eoxSentinel,
+    };
+
+    if (maptilerKey) {
+        const maptilerAttr =
+            '&copy; <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>';
+        baseLayers['MapTiler Streets'] = L.tileLayer(
+            `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=${maptilerKey}`,
+            { attribution: maptilerAttr, maxZoom: 20 }
+        );
+        baseLayers['MapTiler Hybrid'] = L.tileLayer(
+            `https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=${maptilerKey}`,
+            { attribution: maptilerAttr, maxZoom: 20 }
+        );
+    }
+
+    L.control.layers(baseLayers, null, {
+        position: 'topright',
+        collapsed: false,
+    }).addTo(map);
 
     let quartiersLayer = null;
 
