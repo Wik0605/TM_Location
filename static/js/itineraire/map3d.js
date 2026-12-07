@@ -9,6 +9,12 @@ function buildStyle() {
                 type: 'vector',
                 url: 'pmtiles://' + window.location.origin + '/tiles/madagascar.pmtiles',
             },
+            dem: {
+                type: 'raster-dem',
+                url: 'pmtiles://' + window.location.origin + '/tiles/tana-dem.pmtiles',
+                tileSize: 512,
+                encoding: 'mapbox',
+            },
         },
         layers: [
             { id: 'background', type: 'background', paint: { 'background-color': '#f0ebe1' } },
@@ -99,6 +105,10 @@ export function initMap3D({ lng, lat, zoom }) {
             'horizon-color': '#f3e9d2',
             'sky-horizon-blend': 0.6,
         });
+        const canTerrain = (navigator.hardwareConcurrency || 4) >= 4;
+        if (canTerrain) {
+            map3d.setTerrain({ source: 'dem', exaggeration: 1.3 });
+        }
     });
     return map3d;
 }

@@ -136,7 +136,37 @@ Plan — Carte 3D de Tana, légale, open source, intégrée à TM_Location
  - Fix : suppression de glyphs: undefined dans le style (MapLibre valide
    strictement, undefined ≠ absent → erreur "glyphs: string expected").
 
- Guide DEM préparé (2026-12-06) — fichier DEM_setup.md
+ Terrain DEM livré (2026-12-07)
+
+ Tana est maintenant surélevée en 3D (collines du Rova, Analakely, etc.)
+ à partir d'un DEM Copernicus GLO-30 (libre, usage commercial OK).
+
+ Pipeline exécuté localement (hors dépôt, dans ~/tm_dem) :
+ 1. aws s3 cp depuis s3://copernicus-dem-30m (région eu-central-1) → 4 .tif
+    (~165 Mo total, bounds [47, -20, 49, -18]).
+ 2. rio merge → tana_dem.tif (161 Mo, EPSG:4326, résolution 30 m).
+ 3. rio rgbify -b -10000 -i 0.1 --min-z 8 --max-z 13 → tana_dem.mbtiles
+    (664 Mo, bien plus que les 40-80 Mo estimés du guide).
+ 4. pmtiles convert → tiles/tana-dem.pmtiles (661 Mo, gitignoré via tiles/).
+
+ Code modifié dans static/js/itineraire/map3d.js :
+ - Source dem (raster-dem, encoding mapbox, tileSize 512).
+ - setTerrain({ source: 'dem', exaggeration: 1.3 }) au load.
+ - Garde-fou perf : désactivé si navigator.hardwareConcurrency < 4.
+
+ Difficultés rencontrées :
+ - aws s3 cp sans --region echoue (404 ou endpoint unreachable). Le bucket
+   Copernicus est à Francfort : --region eu-central-1 obligatoire.
+ - rio-rgbify emet des NotGeoreferencedWarning et Error in sys.excepthook
+   (bug cosmétique Python 3.14), mais le traitement aboutit correctement.
+ - Collages terminal : espaces parasites insérés dans "Copernicus" et après
+   .tif". Passer en commande une-ligne sans backslash de continuation évite
+   le problème.
+ - Taille finale .pmtiles très au-dessus des estimations du guide (661 Mo
+   vs 30-60 attendus) : zone montagneuse compresse mal. Acceptable, le
+   fichier reste local / gitignoré.
+
+Guide DEM préparé (2026-12-06) — fichier DEM_setup.md
 
  Pourquoi : actuellement le sol est plat en 3D, alors que Tana est bâtie sur
  des collines (Rova 1462 m, Analakely 1275 m). Sans modèle d'élévation,
