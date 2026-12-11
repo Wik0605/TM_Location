@@ -57,7 +57,7 @@ CSP_POLICY = (
     "style-src 'self' 'unsafe-inline'; "
     "font-src 'self'; "
     "img-src 'self' data: blob: https:; "
-    "connect-src 'self' https://photon.komoot.io; "
+    "connect-src 'self' https://photon.komoot.io https://server.arcgisonline.com; "
     "frame-ancestors 'none'; "
     "base-uri 'self'; "
     "form-action 'self'"

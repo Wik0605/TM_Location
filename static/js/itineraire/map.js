@@ -125,22 +125,31 @@ export function initMap() {
             },
         },
         layers: [
-            { id: 'background', type: 'background', paint: { 'background-color': '#f0ebe1' } },
+            { id: 'background', type: 'background', paint: { 'background-color': '#f0f0f2' } },
             { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover',
-              paint: { 'fill-color': '#e3e0d2', 'fill-opacity': 0.6 } },
+              paint: { 'fill-color': '#e8e8ea', 'fill-opacity': 0.5 } },
             { id: 'landuse', type: 'fill', source: 'omt', 'source-layer': 'landuse',
-              paint: { 'fill-color': '#eae4d3' } },
+              paint: { 'fill-color': '#ececee' } },
             { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water',
-              paint: { 'fill-color': '#9cc0dc' } },
+              paint: { 'fill-color': '#aecad9' } },
             { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway',
-              paint: { 'line-color': '#9cc0dc', 'line-width': 1 } },
+              paint: { 'line-color': '#aecad9', 'line-width': 1 } },
             { id: 'road-casing', type: 'line', source: 'omt', 'source-layer': 'transportation',
               minzoom: 11,
-              paint: { 'line-color': '#c9b89a',
-                'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 3, 18, 8] } },
+              paint: {
+                'line-color': [
+                    'match', ['get', 'surface'],
+                    ['paved', 'asphalt', 'concrete', 'paving_stones', 'sett', 'cobblestone'], '#1e40af',
+                    ['unpaved', 'compacted', 'gravel', 'ground', 'earth', 'dirt', 'mud', 'sand'], '#c2410c',
+                    '#9ca3af',
+                ],
+                'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 3, 18, 8],
+              } },
             { id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation',
-              paint: { 'line-color': '#ffffff',
-                'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.3, 15, 2, 18, 6] } },
+              paint: {
+                'line-color': '#ffffff',
+                'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.2, 15, 1.6, 18, 5],
+              } },
             { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building',
               minzoom: 14,
               paint: { 'fill-color': '#d4c9ae', 'fill-outline-color': '#b5a98d' } },
@@ -155,8 +164,17 @@ export function initMap() {
     });
     tanamap.addTo(map);
 
+    const esri = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19,
+        },
+    );
+
     const baseLayers = {
         'Tanamap (perso)': tanamap,
+        'Satellite (Esri)': esri,
     };
 
     L.control.layers(baseLayers, null, {
@@ -178,7 +196,7 @@ export function initMap() {
             const geojson = await res.json();
             if (quartiersLayer) map.removeLayer(quartiersLayer);
             quartiersLayer = L.geoJSON(geojson, {
-                style: { color: '#ffffff', weight: 1, fillOpacity: 0.05 },
+                style: { color: '#4a4a4f', weight: 1, fillOpacity: 0, opacity: 0.45, dashArray: '4 3' },
                 onEachFeature(feature, layer) {
                     layer.bindTooltip(feature.properties.nom_court, {
                         permanent: true,
